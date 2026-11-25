@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
-import 'package:extended_nested_scroll_view/refresh.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 
 part 'extended_nested_scroll_view_part.dart';
 
