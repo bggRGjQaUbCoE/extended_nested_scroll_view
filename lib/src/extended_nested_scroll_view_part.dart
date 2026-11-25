@@ -2,7 +2,9 @@ part of 'extended_nested_scroll_view.dart';
 
 /// It may be include statusBarHeight ,pinned appbar height,pinned SliverPersistentHeader height
 /// which are in NestedScrollViewHeaderSlivers
-typedef NestedScrollViewPinnedHeaderSliverHeightBuilder = double Function();
+typedef NestedScrollViewPinnedHeaderSliverHeightBuilder = double Function(
+  double viewportDimension,
+);
 
 class _ExtendedNestedScrollCoordinator extends _NestedScrollCoordinator {
   _ExtendedNestedScrollCoordinator(
@@ -247,8 +249,8 @@ class _ExtendedNestedScrollPosition extends _NestedScrollPosition {
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
     if (debugLabel == 'outer' &&
         coordinator.pinnedHeaderSliverHeightBuilder != null) {
-      maxScrollExtent =
-          maxScrollExtent - coordinator.pinnedHeaderSliverHeightBuilder!();
+      maxScrollExtent = maxScrollExtent -
+          coordinator.pinnedHeaderSliverHeightBuilder!(viewportDimension);
       maxScrollExtent = math.max(0.0, maxScrollExtent);
     }
 
