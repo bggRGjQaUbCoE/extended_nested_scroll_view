@@ -1,5 +1,8 @@
 part of 'extended_nested_scroll_view.dart';
 
+const _kOuterLabel = 'outer';
+const _kInnerLabel = 'inner';
+
 /// It may be include statusBarHeight ,pinned appbar height,pinned SliverPersistentHeader height
 /// which are in NestedScrollViewHeaderSlivers
 typedef NestedScrollViewPinnedHeaderSliverHeightBuilder = double Function(
@@ -21,12 +24,12 @@ class _ExtendedNestedScrollCoordinator extends _NestedScrollCoordinator {
     _outerController = ExtendedNestedScrollController(
       this,
       initialScrollOffset: initialScrollOffset,
-      debugLabel: 'outer',
+      debugLabel: _kOuterLabel,
     );
     _innerController = ExtendedNestedScrollController(
       this,
       initialScrollOffset: 0.0,
-      debugLabel: 'inner',
+      debugLabel: _kInnerLabel,
     );
   }
 
@@ -155,7 +158,7 @@ class _ExtendedNestedScrollCoordinator extends _NestedScrollCoordinator {
   void updateCanDrag({_NestedScrollPosition? position}) {
     if (onlyOneScrollInBody &&
         position != null &&
-        position.debugLabel == 'inner') {
+        position.debugLabel == _kInnerLabel) {
       double maxInnerExtent = 0.0;
       if (position.haveDimensions) {
         maxInnerExtent = math.max(
@@ -226,6 +229,8 @@ class ExtendedNestedScrollController extends _NestedScrollController {
   }
 }
 
+typedef NestedScrollPosition = _NestedScrollPosition;
+
 class _ExtendedNestedScrollPosition extends _NestedScrollPosition {
   _ExtendedNestedScrollPosition({
     required super.physics,
@@ -234,7 +239,10 @@ class _ExtendedNestedScrollPosition extends _NestedScrollPosition {
     super.oldPosition,
     super.debugLabel,
     required _ExtendedNestedScrollCoordinator super.coordinator,
-  });
+  }) : _isOuter = coordinator.onlyOneScrollInBody && debugLabel == _kOuterLabel;
+
+  final bool _isOuter;
+
   @override
   _ExtendedNestedScrollCoordinator get coordinator =>
       super.coordinator as _ExtendedNestedScrollCoordinator;
@@ -247,7 +255,7 @@ class _ExtendedNestedScrollPosition extends _NestedScrollPosition {
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    if (debugLabel == 'outer' &&
+    if (debugLabel == _kOuterLabel &&
         coordinator.pinnedHeaderSliverHeightBuilder != null) {
       maxScrollExtent = maxScrollExtent -
           coordinator.pinnedHeaderSliverHeightBuilder!(viewportDimension);
@@ -258,15 +266,20 @@ class _ExtendedNestedScrollPosition extends _NestedScrollPosition {
   }
 
   bool _isActived = false;
+
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
     // print('drag--$debugLabel');
     _isActived = true;
-    return coordinator.drag(details, () {
-      dragCancelCallback();
-      _isActived = false;
-      //print('dragCancel--$debugLabel');
-    });
+    return coordinator.drag(
+      details,
+      () {
+        dragCancelCallback();
+        _isActived = false;
+        // print('dragCancel--$debugLabel');
+      },
+      isOuter: _isOuter,
+    );
   }
 
   /// Whether is actived now

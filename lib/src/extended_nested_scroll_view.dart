@@ -626,9 +626,9 @@ class _NestedScrollCoordinator
     _outerController = _NestedScrollController(
       this,
       initialScrollOffset: initialScrollOffset,
-      debugLabel: 'outer',
+      debugLabel: _kOuterLabel,
     );
-    _innerController = _NestedScrollController(this, debugLabel: 'inner');
+    _innerController = _NestedScrollController(this, debugLabel: _kInnerLabel);
   }
 
   final ExtendedNestedScrollViewState _state;
@@ -701,14 +701,17 @@ class _NestedScrollCoordinator
 
   void beginActivity(
     ScrollActivity newOuterActivity,
-    _NestedScrollActivityGetter innerActivityGetter,
-  ) {
+    _NestedScrollActivityGetter innerActivityGetter, {
+    bool isOuter = false,
+  }) {
     _outerPosition!.beginActivity(newOuterActivity);
     bool scrolling = newOuterActivity.isScrolling;
-    for (final _NestedScrollPosition position in _innerPositions) {
-      final ScrollActivity newInnerActivity = innerActivityGetter(position);
-      position.beginActivity(newInnerActivity);
-      scrolling = scrolling && newInnerActivity.isScrolling;
+    if (!isOuter) {
+      for (final _NestedScrollPosition position in _innerPositions) {
+        final ScrollActivity newInnerActivity = innerActivityGetter(position);
+        position.beginActivity(newInnerActivity);
+        scrolling = scrolling && newInnerActivity.isScrolling;
+      }
     }
     _currentDrag?.dispose();
     _currentDrag = null;
@@ -736,7 +739,7 @@ class _NestedScrollCoordinator
     beginActivity(createOuterBallisticScrollActivity(velocity),
         (_NestedScrollPosition position) {
       return createInnerBallisticScrollActivity(position, velocity);
-    });
+    }, isOuter: _isOuter);
   }
 
   ScrollActivity createOuterBallisticScrollActivity(double velocity) {
@@ -752,7 +755,7 @@ class _NestedScrollCoordinator
     // arbitrarily pick the one that is the furthest away from the infinity we
     // are heading towards.
     _NestedScrollPosition? innerPosition;
-    if (velocity != 0.0) {
+    if (!_isOuter && velocity != 0.0) {
       for (final _NestedScrollPosition position in _innerPositions) {
         if (innerPosition != null) {
           if (velocity > 0.0) {
@@ -1061,7 +1064,14 @@ class _NestedScrollCoordinator
     goBallistic(0.0);
   }
 
-  Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
+  bool _isOuter = false;
+
+  Drag drag(
+    DragStartDetails details,
+    VoidCallback dragCancelCallback, {
+    bool isOuter = false,
+  }) {
+    _isOuter = isOuter;
     final drag = ScrollDragController(
       delegate: this,
       details: details,
@@ -1079,8 +1089,9 @@ class _NestedScrollCoordinator
   @override
   void applyUserOffset(double delta) {
     assert(delta != 0.0);
-    if (_innerPositions.isEmpty) {
+    if (_isOuter || _innerPositions.isEmpty) {
       _outerPosition!.applyFullDragUpdate(delta);
+      return;
     } else if (delta < 0.0) {
       // Dragging "up"
       // Prioritize getting rid of any inner overscroll, and then the outer
@@ -1234,8 +1245,6 @@ class _NestedScrollController extends ScrollController {
     return positions.cast<_NestedScrollPosition>();
   }
 }
-
-typedef NestedScrollPosition = _NestedScrollPosition;
 
 // The _NestedScrollPosition is used by both the inner and outer viewports of a
 // NestedScrollView. It tracks the offset to use for those viewports, and knows
