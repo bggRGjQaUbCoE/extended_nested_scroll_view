@@ -1235,6 +1235,8 @@ class _NestedScrollController extends ScrollController {
   }
 }
 
+typedef NestedScrollPosition = _NestedScrollPosition;
+
 // The _NestedScrollPosition is used by both the inner and outer viewports of a
 // NestedScrollView. It tracks the offset to use for those viewports, and knows
 // about the _NestedScrollCoordinator, so that when activities are triggered on
